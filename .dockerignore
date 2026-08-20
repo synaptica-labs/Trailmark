@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+**/dist
+**/.next
+# Must be excluded alongside dist/: a stale build cache makes tsc believe the
+# (absent) output is current and skip emitting declarations entirely.
+**/*.tsbuildinfo
+data
+.env
+.git
+.gitignore
+*.md
+.DS_Store
+**/*.db
+**/*.db-shm
+**/*.db-wal

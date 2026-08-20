@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+.env
+data/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+.turbo
+.elim/
