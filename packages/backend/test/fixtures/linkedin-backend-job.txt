@@ -1,0 +1,24 @@
+Senior Software Engineer - Backend
+
+Company: Acme Corp
+Location: San Francisco, CA (Remote OK)
+Type: Full-time
+
+About the role:
+We are looking for a Senior Software Engineer to join our backend team. You will design and build scalable APIs and microservices.
+
+Requirements:
+- 5+ years of experience with Python and FastAPI
+- Strong experience with PostgreSQL and Redis
+- Experience with Docker and Kubernetes
+- REST API design experience
+- CI/CD pipeline experience
+
+Nice to have:
+- AWS or GCP experience
+- GraphQL knowledge
+- Machine learning background
+
+Salary: $150,000 - $180,000 per year
+
+We are a US-based company.

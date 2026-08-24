@@ -1,0 +1,22 @@
+Full Stack Developer (React + Node.js)
+
+Client: StartupXYZ
+Location: Remote
+Contract Type: Fixed-price contract
+
+Description:
+Looking for an experienced full-stack developer to build a web application.
+
+Required skills:
+- React.js and TypeScript
+- Node.js and Express
+- MongoDB
+- REST APIs
+- Git
+
+Preferred:
+- Next.js experience
+- AWS deployment
+- Agile methodology
+
+This is a remote position open to freelancers worldwide.
