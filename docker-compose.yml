@@ -1,0 +1,65 @@
+name: job-intel
+
+services:
+  backend:
+    image: job-intel-backend:latest
+    container_name: job-intel-backend
+    build:
+      context: .
+      dockerfile: packages/backend/Dockerfile
+    env_file: .env
+    environment:
+      # Inside the container the server must bind all interfaces to be
+      # reachable from the other services. It stays off your LAN because the
+      # published port below is pinned to 127.0.0.1 on the host.
+      HOST: 0.0.0.0
+      PORT: 4173
+      DATABASE_PATH: ./data/job-intel.db
+      # Defaults to Ollama running natively on the host, which is the right
+      # choice on macOS: Docker cannot reach Apple Silicon's GPU, so an
+      # in-container Ollama would be CPU-only. Point this at http://ollama:11434/v1
+      # instead if you start the bundled ollama profile (Linux + NVIDIA).
+      # Deliberately not ${LLM_BASE_URL:-...}: compose interpolates ${VAR} from
+      # .env, which holds the host-side 127.0.0.1 value that is meaningless in
+      # here. OLLAMA_URL is a separate name so it cannot collide.
+      LLM_BASE_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  dashboard:
+    image: job-intel-dashboard:latest
+    container_name: job-intel-dashboard
+    build:
+      context: .
+      dockerfile: packages/dashboard/Dockerfile
+    env_file: .env
+    environment:
+      API_URL: http://backend:4173
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Optional containerised LLM for Linux hosts with an NVIDIA GPU.
+  # On macOS prefer native Ollama (brew install ollama) — containers get no
+  # GPU access there, and this image carries multi-GB CUDA/ROCm layers you
+  # cannot use. Start with: docker compose --profile ollama up
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:latest
+    container_name: job-intel-ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - job-intel-ollama-models:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  job-intel-ollama-models:
