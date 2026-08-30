@@ -1,3 +1,5 @@
+# Trailmark
+
 # Job Intel
 
 Local-first job application intelligence. Click once on a job posting to score it against your resume, click once more to log the application. Everything stays on your machine.
