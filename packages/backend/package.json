@@ -9,7 +9,9 @@
     "start": "node dist/index.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:smoke": "node test/manual-smoke.mjs",
+    "test:userscript": "node test/userscript-e2e.mjs"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^1.2.12",

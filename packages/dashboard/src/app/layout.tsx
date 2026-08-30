@@ -12,8 +12,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="bg-gray-950 text-gray-100 min-h-screen">
+    <html lang="en" suppressHydrationWarning>
+      <body className="bg-gray-950 text-gray-100 min-h-screen" suppressHydrationWarning>
         <nav className="border-b border-gray-800 bg-gray-900">
           <div className="max-w-5xl mx-auto px-6 py-4 flex items-center gap-6">
             <a href="/" className="text-lg font-bold text-blue-400">

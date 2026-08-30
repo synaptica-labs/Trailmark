@@ -7,6 +7,7 @@ import {
   type CompanyFlag,
 } from "@job-intel/shared";
 import { apiFetch } from "@/lib/api";
+import { formatDisplayDate } from "@/lib/format-date";
 import { COMPANY_FLAGS, FLAG_COLORS, isRiskFlag } from "@/lib/status-styles";
 
 interface CompanyRow {
@@ -221,7 +222,7 @@ function CompanyCard({
         <div>
           <h3 className="font-semibold text-lg">{company.company}</h3>
           <div className="flex flex-wrap gap-2 mt-1 text-xs text-gray-500">
-            <span>Updated {new Date(company.updatedAt).toLocaleDateString()}</span>
+            <span>Updated {formatDisplayDate(company.updatedAt)}</span>
             {company.applicationCount > 0 && (
               <span>
                 {company.applicationCount} application
@@ -233,7 +234,7 @@ function CompanyCard({
             <p className="text-xs text-gray-400 mt-1">
               Latest: {company.latestApplication.title} (
               {APPLICATION_STATUS_LABELS[company.latestApplication.status]}) ·{" "}
-              {new Date(company.latestApplication.appliedAt).toLocaleDateString()}
+              {formatDisplayDate(company.latestApplication.appliedAt)}
             </p>
           )}
         </div>

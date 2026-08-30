@@ -6,6 +6,7 @@ import type { ApplicationStatus, StatusSuggestion } from "@job-intel/shared";
 import { ApplicationStatusSelect } from "@/components/application-status-select";
 import { StatusSuggestionBanner } from "@/components/status-suggestion-banner";
 import { apiFetch } from "@/lib/api";
+import { formatDisplayDate } from "@/lib/format-date";
 import {
   COMPANY_FLAGS,
   FLAG_COLORS,
@@ -243,7 +244,7 @@ export function JobList({ initialJobs }: { initialJobs: Job[] }) {
                     }
                   />
                   <span className="text-xs text-gray-500">
-                    Applied {new Date(job.application.appliedAt).toLocaleDateString()}
+                    Applied {formatDisplayDate(job.application.appliedAt)}
                     {job.application.resumeLabel
                       ? ` · ${job.application.resumeLabel}`
                       : ""}
@@ -372,7 +373,7 @@ export function JobList({ initialJobs }: { initialJobs: Job[] }) {
             <div className="mt-2 text-xs text-gray-500 flex gap-4">
               {job.location && <span>{job.location}</span>}
               {job.seniority && <span>{job.seniority}</span>}
-              <span>{new Date(job.fetchedAt).toLocaleDateString()}</span>
+              <span>{formatDisplayDate(job.fetchedAt)}</span>
             </div>
 
             {job.sourceUrl && (

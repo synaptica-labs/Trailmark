@@ -20,6 +20,10 @@ import {
 } from "@job-intel/shared";
 import { ApplicationStatusCell } from "@/components/application-status-cell";
 import { apiFetch } from "@/lib/api";
+import {
+  formatDateTimeLocalValue,
+  formatDisplayDate,
+} from "@/lib/format-date";
 
 export interface ApplicationRow {
   id: string;
@@ -77,18 +81,6 @@ function applyLinkLabel(
   } catch {
     return "Apply";
   }
-}
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  return new Date(value).toLocaleDateString();
-}
-
-function formatDateTimeLocal(value: string | null | undefined): string {
-  if (!value) return "";
-  const date = new Date(value);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function toIsoOrNull(value: string): string | null {
@@ -473,11 +465,11 @@ export function ApplicationList({
                       statusSuggestion={app.statusSuggestion}
                     />
                     <span className="text-xs text-gray-500">
-                      Applied {formatDate(app.appliedAt)}
+                      Applied {formatDisplayDate(app.appliedAt)}
                     </span>
                     {app.nextActionAt && (
                       <span className="text-xs text-amber-300">
-                        Next: {formatDate(app.nextActionAt)}
+                        Next: {formatDisplayDate(app.nextActionAt)}
                       </span>
                     )}
                   </div>
@@ -589,9 +581,9 @@ export function ApplicationList({
                                     <p className="text-xs text-gray-400">
                                       {APPLICATION_STEP_STATUS_LABELS[step.stepStatus]}
                                       {step.scheduledAt &&
-                                        ` · ${formatDate(step.scheduledAt)}`}
+                                        ` · ${formatDisplayDate(step.scheduledAt)}`}
                                       {step.hearBackBy &&
-                                        ` · hear back ${formatDate(step.hearBackBy)}`}
+                                        ` · hear back ${formatDisplayDate(step.hearBackBy)}`}
                                     </p>
                                     {step.notes && (
                                       <p className="text-xs text-gray-300 mt-1 whitespace-pre-wrap">
@@ -680,7 +672,7 @@ export function ApplicationList({
                           </select>
                           <input
                             type="datetime-local"
-                            value={formatDateTimeLocal(stepDraft.scheduledAt ?? null)}
+                            value={formatDateTimeLocalValue(stepDraft.scheduledAt ?? null)}
                             onChange={(e) =>
                               setStepDraft((draft) => ({
                                 ...draft,
@@ -691,7 +683,7 @@ export function ApplicationList({
                           />
                           <input
                             type="datetime-local"
-                            value={formatDateTimeLocal(stepDraft.hearBackBy ?? null)}
+                            value={formatDateTimeLocalValue(stepDraft.hearBackBy ?? null)}
                             onChange={(e) =>
                               setStepDraft((draft) => ({
                                 ...draft,
@@ -803,7 +795,7 @@ function StepEditor({
         </select>
         <input
           type="datetime-local"
-          value={formatDateTimeLocal(draft.scheduledAt ?? null)}
+          value={formatDateTimeLocalValue(draft.scheduledAt ?? null)}
           onChange={(e) =>
             setDraft((current) => ({
               ...current,
@@ -814,7 +806,7 @@ function StepEditor({
         />
         <input
           type="datetime-local"
-          value={formatDateTimeLocal(draft.hearBackBy ?? null)}
+          value={formatDateTimeLocalValue(draft.hearBackBy ?? null)}
           onChange={(e) =>
             setDraft((current) => ({
               ...current,

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Job Intel
 // @namespace    https://github.com/job-intel
-// @version      0.4.5
+// @version      0.4.8
 // @description  Score job postings against your resume and log applications locally
 // @author       Job Intel
 // @match        https://www.linkedin.com/jobs/*
@@ -11,10 +11,12 @@
 // @match        https://www.upwork.com/nx/search/jobs/*
 // @match        https://upwork.com/nx/search/jobs/*
 // @grant        GM_xmlhttpRequest
+// @grant        GM_addElement
 // @grant        GM_setValue
 // @grant        GM_getValue
 // @connect      127.0.0.1
 // @connect      localhost
+// @run-at       document-idle
 // ==/UserScript==
 //
 // Intentionally has no @require. Tampermonkey refuses to run a script whose
@@ -29,7 +31,7 @@
   const DEFAULT_API_BASE = "http://127.0.0.1:4173";
   const TOKEN_KEY = "jobintel_api_token";
   const API_BASE_KEY = "jobintel_api_base";
-  const VERSION = "0.4.5";
+  const VERSION = "0.4.8";
 
   // Logged unconditionally: when the widget doesn't appear, the only way to
   // tell "script never ran" from "script ran but drew nothing" is a marker in
@@ -253,12 +255,18 @@
   // wins, and anything unrecognised falls back to the main region and then to
   // manual paste. Selectors are best-effort; these sites rename them freely.
   const JOB_PANE_SELECTORS = [
-    // LinkedIn
+    // LinkedIn — search split-pane and standalone job view (2025–2026 layouts)
+    ".jobs-search__job-details--container",
     ".jobs-search__job-details",
+    '[componentkey^="JobDetails_AboutTheJob"]',
+    ".job-details-jobs-unified-top-card",
+    ".jobs-unified-top-card",
     ".jobs-details",
+    ".jobs-details__main-content",
     ".job-view-layout",
     "#job-details",
     ".jobs-description__content",
+    ".show-more-less-html__markup",
     ".jobs-box__html-content",
     // Upwork
     '[data-test="job-description"]',
@@ -733,14 +741,81 @@
     }
   }
 
-  function createWidget() {
-    const host = document.createElement("div");
-    host.id = "job-intel-widget-host";
-    host.style.cssText =
-      "position:fixed;bottom:20px;right:20px;z-index:999999;font-family:system-ui,sans-serif;";
-    document.body.appendChild(host);
+  const WIDGET_HOST_ID = "job-intel-widget-host";
+  const WIDGET_HOST_STYLE = {
+    position: "fixed",
+    bottom: "20px",
+    right: "20px",
+    zIndex: "2147483647",
+    fontFamily: "system-ui, sans-serif",
+  };
 
-    const shadow = host.attachShadow({ mode: "open" });
+  function widgetHostPresent() {
+    return Boolean(document.getElementById(WIDGET_HOST_ID));
+  }
+
+  function appendWidgetHost(host) {
+    const parent = document.body || document.documentElement;
+    parent.appendChild(host);
+    return host.attachShadow({ mode: "closed" });
+  }
+
+  /**
+   * Tampermonkey's GM_addElement(isolate:true) often fails on LinkedIn with
+   * "failed to find created element" and returns null. Try it, then fall back
+   * to a normal DOM host so the widget still mounts.
+   */
+  function createWidgetHost() {
+    const parent = document.body || document.documentElement;
+
+    if (typeof GM_addElement === "function" && parent) {
+      for (const isolate of [false, true]) {
+        try {
+          const host = GM_addElement("div", {
+            id: WIDGET_HOST_ID,
+            parent,
+            isolate,
+            style: WIDGET_HOST_STYLE,
+          });
+          if (!host) {
+            log(`GM_addElement(isolate=${isolate}) returned no element`);
+            continue;
+          }
+          let shadow = host.shadowRoot;
+          if (!shadow) {
+            try {
+              shadow = host.attachShadow({ mode: "closed" });
+            } catch {
+              /* host may already have a closed root from isolate mode */
+            }
+          }
+          if (shadow && (host.isConnected || document.getElementById(WIDGET_HOST_ID))) {
+            log(`widget host via GM_addElement (isolate=${isolate})`);
+            return { host, shadow };
+          }
+          log(`GM_addElement(isolate=${isolate}) produced unusable host`);
+        } catch (err) {
+          log(`GM_addElement(isolate=${isolate}) threw:`, err);
+        }
+      }
+    }
+
+    const host = document.createElement("div");
+    host.id = WIDGET_HOST_ID;
+    for (const [key, value] of Object.entries(WIDGET_HOST_STYLE)) {
+      host.style[key] = value;
+    }
+    const shadow = appendWidgetHost(host);
+    log("widget host via DOM fallback");
+    return { host, shadow };
+  }
+
+  function createWidget() {
+    const { host, shadow } = createWidgetHost();
+    if (!host || !shadow) {
+      throw new Error("Could not create widget host element");
+    }
+
     mountWidgetDom(shadow);
 
     const collapseBtn = shadow.getElementById("collapse-btn");
@@ -1082,11 +1157,15 @@
     if (getToken()) loadResumes();
   }
 
+  let bootedAt = 0;
+
   // Guard against a second widget if the script is re-injected.
   function boot() {
-    if (document.getElementById("job-intel-widget-host")) return;
+    if (widgetHostPresent()) return;
     try {
       createWidget();
+      bootedAt = Date.now();
+      log("widget mounted");
     } catch (err) {
       // Surfaced loudly: a silent throw here is indistinguishable from the
       // script never having run.
@@ -1096,23 +1175,72 @@
 
   // These sites re-render aggressively and can drop nodes appended to body,
   // which would remove the widget with no error anywhere. Re-mount if it goes
-  // missing.
+  // missing — but not during the first seconds after load, when remounting can
+  // fight LinkedIn's React hydration and trigger error #418.
   function startWatchdog() {
     setInterval(() => {
-      if (!document.getElementById("job-intel-widget-host")) {
+      if (Date.now() - bootedAt < 15000) return;
+      if (!widgetHostPresent()) {
         log("widget was removed from the page, re-mounting");
-        boot();
+        waitForPageStable(boot);
       }
-    }, 2000);
+    }, 5000);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
+  /**
+   * LinkedIn hydrates React long after DOMContentLoaded. Wait until the DOM has
+   * been quiet for a bit so we do not insert body children mid-hydration.
+   */
+  function waitForPageStable(callback) {
+    const MIN_WAIT_MS = 3500;
+    const QUIET_MS = 2000;
+    const MAX_WAIT_MS = 20000;
+    const started = Date.now();
+    let lastMutation = Date.now();
+
+    if (!document.body) {
+      setTimeout(() => waitForPageStable(callback), 100);
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      lastMutation = Date.now();
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+    });
+
+    (function tick() {
+      const elapsed = Date.now() - started;
+      const quietFor = Date.now() - lastMutation;
+      const ready =
+        elapsed >= MAX_WAIT_MS ||
+        (elapsed >= MIN_WAIT_MS && quietFor >= QUIET_MS);
+
+      if (ready) {
+        observer.disconnect();
+        callback();
+        return;
+      }
+      setTimeout(tick, 250);
+    })();
+  }
+
+  // LinkedIn/Upwork hydrate React after DOMContentLoaded. Mounting on body
+  // before hydration completes causes their React #418 mismatch errors.
+  function scheduleBoot() {
+    const run = () => waitForPageStable(() => {
       boot();
       startWatchdog();
     });
-  } else {
-    boot();
-    startWatchdog();
+    if (document.readyState === "complete") {
+      run();
+    } else {
+      window.addEventListener("load", run, { once: true });
+    }
   }
+
+  scheduleBoot();
 })();

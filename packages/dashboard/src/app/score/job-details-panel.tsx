@@ -8,6 +8,7 @@ import {
   companyReliabilityClass,
   companyReliabilitySummary,
 } from "@/lib/status-styles";
+import { formatDisplayDate } from "@/lib/format-date";
 import { formatSalary } from "./format-salary";
 import { SkillSection } from "./skill-section";
 
@@ -174,7 +175,7 @@ export function JobDetailsPanel({
       {intel?.thisJobApplication && (
         <p className="text-xs text-red-200 bg-red-900/30 border border-red-800 rounded p-2">
           You already applied on{" "}
-          {new Date(intel.thisJobApplication.appliedAt).toLocaleDateString()} (
+          {formatDisplayDate(intel.thisJobApplication.appliedAt)} (
           {APPLICATION_STATUS_LABELS[intel.thisJobApplication.status]})
         </p>
       )}
